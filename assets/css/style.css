@@ -1,0 +1,483 @@
+/* ================= RESET ================= */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* ================= FONT ================= */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ================= LIGHT THEME (DEFAULT) ================= */
+:root {
+    --bg-main: #f7f7f8;
+    --bg-surface: #ffffff;
+    --bg-elevated: #ffffff;
+
+    --border-subtle: #e5e7eb;
+
+    --text-primary: #111827;
+    --text-secondary: #4b5563;
+    --text-tertiary: #6b7280;
+
+    --accent: #10a37f;
+    --accent-hover: #0e8f6f;
+
+    --danger: #ef4444;
+
+    --sidebar-bg: #ffffff;
+    --sidebar-hover: #f3f4f6;
+}
+
+/* ================= BASE ================= */
+html {
+    font-size: 13px;
+}
+
+body {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    background: var(--bg-main);
+    color: var(--text-primary);
+}
+
+/* ================= SIDEBAR ================= */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 70px;                 /* unchanged */
+    height: 100vh;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border-subtle);
+    transition: width 0.3s ease;
+    z-index: 1000;
+}
+
+.sidebar.expanded {
+    width: 200px;                /* ✅ changed */
+}
+
+.sidebar-header {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sidebar.expanded .sidebar-header {
+    justify-content: flex-end;
+    padding-right: 14px;
+
+}
+
+.toggle-btn {
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    font-size: 16px;
+    cursor: pointer;
+}
+
+
+/* ================= SIDEBAR NAV (LINE STYLE) ================= */
+
+.nav-svg {
+    width: 28px;
+    height: 28px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    opacity: 0.75;
+}
+
+.nav-item {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    color: var(--text-primary); /* ← THIS is the fix */
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 500;
+
+    background: transparent;
+    border-radius: 0;
+    margin: 2px 8px;
+    padding: 0;
+
+    position: relative;
+    transition: color 0.2s ease;
+}
+
+
+.sidebar.expanded .nav-item {
+    justify-content: flex-start;
+    padding-left: 18px;
+}
+
+.nav-item i {
+    font-size: 14px;
+    width: 18px;
+    text-align: center;
+}
+
+.nav-text {
+    display: none;
+    white-space: nowrap;
+}
+
+.sidebar.expanded .nav-text {
+    display: inline;
+}
+
+/* Left indicator line */
+.nav-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: transparent;
+    border-radius: 2px;
+    transition: background 0.2s ease;
+}
+
+.nav-item:hover {
+    color: var(--text-primary);
+}
+
+.nav-item:hover::before {
+    background: var(--text-tertiary);
+}
+
+.nav-item.active {
+    color: var(--accent);
+}
+
+.nav-item.active::before {
+    background: var(--accent);
+}
+
+/* ================= TOPBAR ================= */
+.topbar {
+    position: fixed;
+    top: 0;
+    left: 70px;                  /* unchanged */
+    right: 0;
+    height: 56px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    transition: left 0.3s ease;
+    z-index: 900;
+}
+
+body.sidebar-expanded .topbar {
+    left: 200px;                 /* ✅ synced */
+}
+
+.topbar-left {
+    flex: 0 0 30%;
+}
+
+.topbar-right {
+    flex: 0 0 70%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+}
+
+/* ================= WELCOME ================= */
+.welcome-text {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.welcome-date {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+}
+
+/* ================= ICONS ================= */
+.bn-svg {
+    width: 17px;
+    height: 17px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+
+    fill: none !important;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    opacity: 0.85;
+    transition: color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.bn-svg:hover {
+    color: var(--text-primary);
+    opacity: 1;
+    transform: scale(1.05);
+}
+
+.logout-icon {
+    color: var(--danger);
+}
+
+/* ================= PROFILE IMAGE ================= */
+.profile-wrapper {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* ================= MAIN CONTENT ================= */
+.main-content {
+    margin-left: 70px;           /* unchanged */
+    margin-top: 70px;  
+    padding: 26px 36px 36px;
+    transition: margin-left 0.3s ease;
+}
+
+body.sidebar-expanded .main-content {
+    margin-left: 200px;          /* ✅ synced */
+}
+
+.main-content h1 {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.main-content p {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* ================= CARDS ================= */
+.card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+}
+
+/* ================= BUTTONS ================= */
+.btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+    font-size: 12.5px;
+}
+
+.btn-primary:hover {
+    background: var(--accent-hover);
+}
+
+/* ================= DARK MODE ================= */
+body.dark-mode {
+    --bg-main: #0f1115;
+    --bg-surface: #16181d;
+    --bg-elevated: #1c1f26;
+
+    --border-subtle: #262a33;
+
+    --text-primary: #e5e7eb;
+    --text-secondary: #9ca3af;
+    --text-tertiary: #6b7280;
+
+    --sidebar-bg: #16181d;
+    --sidebar-hover: #1f232b;
+}
+
+/* ======================================================
+   SIDEBAR – TRUE LINE / TEXT STYLE (NO FILL, NO BOLD)
+   ====================================================== */
+
+
+.nav-item {
+    background: transparent !important;
+    border-radius: 0 !important;
+
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.1px;
+
+    color: var(--text-primary) !important; /* ✅ FIX */
+}
+
+
+.nav-item:hover {
+    background: transparent !important;
+    color: var(--text-secondary) !important;
+}
+
+.nav-item i {
+    font-size: 13px !important;
+    opacity: 0.7;
+}
+
+.nav-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 1.5px;
+    background: transparent;
+    transition: background 0.2s ease;
+}
+
+.nav-item:hover::before {
+    background: var(--border-subtle);
+}
+
+.nav-item.active {
+    color: var(--accent) !important;
+    font-weight: 500 !important;
+}
+
+.nav-item.active::before {
+    background: var(--accent);
+}
+
+.nav-text {
+    margin-left: 10px !important;
+    font-weight: 400 !important;
+}
+
+.sidebar:not(.expanded) .nav-item {
+    justify-content: center !important;
+}
+
+/* ================= FORCE TABLE TEXT COLOR IN DARK MODE ================= */
+
+body.dark-mode #coinTable td,
+body.dark-mode #coinTable td strong,
+body.dark-mode #coinTable .price,
+body.dark-mode #coinTable .change {
+    color: #9ca3af !important;
+}
+
+/* Optional: keep Name column slightly softer */
+body.dark-mode #coinTable .coin-name {
+    color: #e5e7eb !important;
+}
+
+/* Headers can stay slightly muted */
+body.dark-mode #coinTable th {
+    color: #d1d5db !important;
+}
+
+.setup-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed; /* 🔑 prevents misalignment */
+}
+
+/* Header cells */
+.setup-table th {
+    padding: 12px 10px;
+    font-weight: 600;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+/* Data cells */
+.setup-table td {
+    padding: 12px 10px;
+}
+
+/* Right-aligned numeric columns */
+.setup-table th.num,
+.setup-table td.num {
+    text-align: right;
+}
+
+/* Space between header & data */
+.setup-table tbody tr:first-child td {
+    padding-top: 18px;
+}
+
+.coin-link {
+    text-decoration: none;
+    color: var(--text-primary);   /* matches your theme */
+}
+
+.coin-link:visited {
+    color: var(--text-primary);   /* removes purple visited */
+}
+
+.coin-symbol {
+    font-weight: 500;             /* normal, not bold */
+}
+
+.coin-link:hover .coin-symbol {
+    text-decoration: underline;
+}
+
+.trade-btn {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 6px;
+    background: #fff;          /* red */
+    color: #e53935;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none;
+    border: 1px solid #c62828;
+    transition: all 0.2s ease;
+}
+
+.trade-btn:hover {
+    background: #c62828;
+    border-color: #b71c1c;
+    color: #fff;
+}
+
+.trade-btn2 {
+    display: inline-block;
+    padding: 2px 8px !important;
+    border-radius: 6px;
+    background: #fff;          /* red */
+    color: green;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    text-decoration: none;
+    border: 1px solid green;
+    transition: all 0.2s ease;
+    cursor: default;           /* non-clickable */
+}
+
+.coin-img-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    margin-right: 6px;
+}
+
+.coin-img-box img {
+    display: block;
+}
