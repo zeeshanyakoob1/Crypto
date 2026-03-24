@@ -52,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $price = (float)$_POST['price'];
     $qty   = (float)$_POST['quantity'];
+    $trade_date = $_POST['trade_date'];
 
     if ($price <= 0 || $qty <= 0) {
         $error = "Invalid price or quantity";
@@ -78,17 +79,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 /* ---- INSERT TRADE ORDER ---- */
                 $conn->query("
-                    INSERT INTO trade_orders
-                    (user_id, symbol, base_coin, quote_coin, side,
-                     order_type, price, quantity, gross_amount,
-                     commission_rate, commission_amount, commission_asset,
-                     net_amount, status)
-                    VALUES
-                    ($user_id, '$symbol', '$base_coin', '$quote_coin', 'BUY',
-                     'MARKET', $price, $qty, $gross,
-                     $fee_rate, $fee, '$quote_coin',
-                     $gross, 'OPEN')
-                ");
+    INSERT INTO trade_orders
+    (user_id, symbol, base_coin, quote_coin, side,
+     order_type, price, quantity, gross_amount,
+     commission_rate, commission_amount, commission_asset,
+     net_amount, status, trade_date)
+    VALUES
+    ($user_id, '$symbol', '$base_coin', '$quote_coin', 'BUY',
+     'MARKET', $price, $qty, $gross,
+     $fee_rate, $fee, '$quote_coin',
+     $gross, 'OPEN', '$trade_date')
+");
 
                 $trade_id = $conn->insert_id;
 
@@ -147,6 +148,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <form method="post" style="max-width:420px">
 
+    <!-- TRADE DATE -->
+<div class="mb-3">
+    <label class="form-label fw-semibold">Trade Date</label>
+    <input type="date"
+           name="trade_date"
+           class="form-control"
+           onfocus="this.showPicker()"
+           required>
+</div>
         <!-- RATE -->
         <div class="mb-3">
             <label class="form-label fw-semibold">Rate (USDT)</label>

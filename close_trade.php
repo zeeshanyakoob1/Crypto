@@ -13,104 +13,109 @@ $user_id = $_SESSION['user_id'];
 // POST: process close trade
 // -------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
     $trade_id   = $_POST['trade_id'] ?? null;
     $sell_price = $_POST['sell_price'] ?? null;
+    $sell_qty   = $_POST['sell_qty'] ?? null;
+    $sell_date  = $_POST['sell_date'] ?? date("Y-m-d");
 
-    if (!$trade_id || !$sell_price || !is_numeric($sell_price) || $sell_price <= 0) {
-        $_SESSION['error'] = "Invalid sell price.";
-        header("Location: close_trade.php?trade_id=" . $trade_id);
+    if (!$trade_id || !$sell_price || !$sell_qty) {
+        $_SESSION['error'] = "All fields are required.";
+        header("Location: close_trade.php?trade_id=".$trade_id);
         exit;
     }
 
-    // Fetch BUY trade to close
-    $stmt = $conn->prepare("SELECT * FROM trade_orders WHERE id = ? AND user_id = ? AND side = 'BUY' AND status = 'OPEN'");
+    // Fetch existing BUY trade
+    $stmt = $conn->prepare(
+        "SELECT * FROM trade_orders 
+         WHERE id=? AND user_id=? AND side='BUY' AND status='OPEN'"
+    );
     $stmt->bind_param("ii", $trade_id, $user_id);
     $stmt->execute();
-    $buy_trade = $stmt->get_result()->fetch_assoc();
+    $buy = $stmt->get_result()->fetch_assoc();
     $stmt->close();
 
-    if (!$buy_trade) {
-        $_SESSION['error'] = "Trade not found or already closed.";
+    if (!$buy) {
+        $_SESSION['error'] = "Trade not found.";
         header("Location: portfolio.php");
         exit;
     }
 
-    // Convert to strings for DECIMAL precision
-    $qty_str        = (string)$buy_trade['quantity'];
-    $sell_price_str = (string)$sell_price;
+    $original_qty = (float)$buy['quantity'];
 
-    // Begin transaction
+    if ($sell_qty > $original_qty) {
+        $_SESSION['error'] = "Sell quantity cannot exceed remaining quantity.";
+        header("Location: close_trade.php?trade_id=".$trade_id);
+        exit;
+    }
+
     $conn->begin_transaction();
 
     try {
-        // 1️⃣ Update BUY trade → SETTLED
-        $stmt = $conn->prepare("UPDATE trade_orders SET status = 'SETTLED', settled_at = NOW() WHERE id = ?");
-        $stmt->bind_param("i", $trade_id);
-        $stmt->execute();
-        $stmt->close();
 
-        // 2️⃣ Insert SELL trade
+        // 1️⃣ Insert SELL trade always
         $stmt = $conn->prepare("
             INSERT INTO trade_orders
             (user_id, symbol, base_coin, quote_coin, side, quantity, price, status, created_at, settled_at)
-            VALUES (?, ?, ?, ?, 'SELL', ?, ?, 'SETTLED', NOW(), NOW())
+            VALUES (?, ?, ?, ?, 'SELL', ?, ?, 'SETTLED', ?, ?)
         ");
         $stmt->bind_param(
-            "isssss",
+            "isssssss",
             $user_id,
-            $buy_trade['symbol'],
-            $buy_trade['base_coin'],
-            $buy_trade['quote_coin'],
-            $qty_str,
-            $sell_price_str
+            $buy['symbol'],
+            $buy['base_coin'],
+            $buy['quote_coin'],
+            $sell_qty,
+            $sell_price,
+            $sell_date,
+            $sell_date
         );
         $stmt->execute();
         $stmt->close();
 
-        // 3️⃣ Insert SELL ledger entry (credit USDT)
-        $sell_qty    = (float)$buy_trade['quantity'];
-        $gross_usdt  = $sell_price * $sell_qty;
-        $fee_rate    = 0.001;                   // 0.1% Binance fee
-        $fee         = $gross_usdt * $fee_rate; // commission
-        $net_credit  = $gross_usdt - $fee;
+        // 2️⃣ Ledger entry
+        $gross  = $sell_qty * $sell_price;
+        $fee    = $gross * 0.001;
+        $net    = $gross - $fee;
 
-        $ledger_description = sprintf(
-            "Sell %.8f %s @ %.8f USDT",
-            $sell_qty,
-            $buy_trade['base_coin'],
-            $sell_price
-        );
+        $desc = "Sell {$sell_qty} {$buy['base_coin']} @ {$sell_price}";
 
         $stmt = $conn->prepare("
             INSERT INTO ledger
             (user_id, description, dr_amount, cr_amount, reference_type, reference_id)
             VALUES (?, ?, 0, ?, 'TRADE_SELL', ?)
         ");
-        $stmt->bind_param(
-            "isdi",
-            $user_id,
-            $ledger_description,
-            $net_credit,
-            $trade_id
-        );
+        $stmt->bind_param("isdi", $user_id, $desc, $net, $trade_id);
         $stmt->execute();
         $stmt->close();
 
-        // Commit transaction
+        // 3️⃣ Partial OR Full Close
+        if ($sell_qty == $original_qty) {
+            // fully settled
+            $stmt = $conn->prepare("UPDATE trade_orders SET status='SETTLED', settled_at=? WHERE id=?");
+            $stmt->bind_param("si", $sell_date, $trade_id);
+        } else {
+            // partially close: reduce quantity
+            $remaining_qty = $original_qty - $sell_qty;
+            $stmt = $conn->prepare("UPDATE trade_orders SET quantity=? WHERE id=?");
+            $stmt->bind_param("di", $remaining_qty, $trade_id);
+        }
+        $stmt->execute();
+        $stmt->close();
+
         $conn->commit();
 
-        $_SESSION['success'] = "Trade closed successfully.";
+        $_SESSION['success'] = "Trade updated successfully.";
         header("Location: portfolio.php");
         exit;
 
     } catch (Exception $e) {
         $conn->rollback();
-        $_SESSION['error'] = "Error closing trade: " . $e->getMessage();
+        $_SESSION['error'] = "Error: " . $e->getMessage();
         header("Location: portfolio.php");
         exit;
     }
 }
-
 // -------------------------
 // GET: show close trade form
 // -------------------------
@@ -172,6 +177,46 @@ include 'topbar.php';
 
     <form method="post" class="mt-3">
         <input type="hidden" name="trade_id" value="<?= $buy_trade['id'] ?>">
+        
+<div class="mb-3">
+    <label>Sell Date</label>
+    <input type="date" 
+           name="sell_date" 
+           class="form-control" 
+           required 
+           style="background:#fff; cursor:pointer;">
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const dateInput = document.querySelector("input[name='sell_date']");
+    dateInput.addEventListener("click", function () {
+        this.showPicker();   // Works now because input is type="date"
+    });
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const picker = document.querySelector(".datepicker");
+    picker.addEventListener("click", function() {
+        this.showPicker(); // Chrome built-in date picker
+    });
+    picker.type = "date"; // convert dynamic
+});
+</script>
+
+<div class="mb-3">
+    <label>Quantity to Sell</label>
+    <input type="number"
+           step="0.00000001"
+           name="sell_qty"
+           value="<?= $buy_trade['quantity'] ?>"
+           max="<?= $buy_trade['quantity'] ?>"
+           class="form-control"
+           required>
+</div>
+        
         <div class="mb-3">
             <label>Sell Price</label>
             <input type="number" step="0.00000001" name="sell_price" class="form-control" required>

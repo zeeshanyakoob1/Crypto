@@ -97,6 +97,7 @@ while ($row = $result->fetch_assoc()) {
                 <th onclick="sortTable(3,'num')" style="text-align:right">1d ▲▼</th>
                 <th onclick="sortTable(4,'num')" style="text-align:right">5d ▲▼</th>
                 <th onclick="sortTable(5,'num')" style="text-align:right">10d ▲▼</th>
+                <th style="text-align:center">Action</th>
             </tr>
         </thead>
 
@@ -168,7 +169,10 @@ while ($row = $result->fetch_assoc()) {
                 <td style="text-align:right;color:<?= $color[0] ?>"><?= $change[0] ?></td>
                 <td style="text-align:right;color:<?= $color[1] ?>"><?= $change[1] ?></td>
                 <td style="text-align:right;color:<?= $color[2] ?>"><?= $change[2] ?></td>
-
+<td style="text-align:center">
+    <a href="trade.php?symbol=<?= urlencode($symbolKey) ?>"
+       class="btn btn-sm btn-primary">+ Trade</a>
+</td>
             </tr>
         <?php endforeach; ?>
         </tbody>
